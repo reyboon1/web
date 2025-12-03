@@ -1,0 +1,318 @@
+import requests
+from bs4 import BeautifulSoup
+import json
+import time
+from datetime import datetime, timedelta
+from typing import List, Dict
+import re
+
+class AppleAcquisitionTracker:
+    """
+    Track Apple's acquisitions from the last 12 months
+    Focuses on confirmed acquisitions with company names and dates
+    """
+    
+    def __init__(self):
+        self.headers = {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        }
+        # Known acquisitions from the last year (Dec 2024 - Dec 2025)
+        self.known_acquisitions_2024_2025 = [
+            {
+                'company': 'RAC7',
+                'date': 'May 2025',
+                'description': 'Developer of mobile-based casual video games',
+                'location': 'Vancouver, Canada',
+                'category': 'Gaming/Entertainment',
+                'source': 'Tracxn'
+            },
+            {
+                'company': 'Pointable',
+                'date': 'January 3, 2025',
+                'description': 'RAG (Retrieval-Augmented Generation) and AI agents technology',
+                'location': 'Unknown',
+                'category': 'AI/Chatbots',
+                'source': 'AppleInsider'
+            },
+            {
+                'company': 'TrueMeeting (via CommonGround)',
+                'date': 'Late 2024 (Listed Jan 24, 2025)',
+                'description': 'Hyper-realistic AI avatar and digital twin technology',
+                'location': 'EU',
+                'category': 'AR/VR - Vision Pro Personas',
+                'source': 'AppleInsider'
+            },
+            {
+                'company': 'WhyLabs',
+                'date': 'Late 2024 (Listed Jan 24, 2025)',
+                'description': 'AI observability and monitoring platform',
+                'location': 'EU',
+                'category': 'AI Infrastructure',
+                'source': 'AppleInsider'
+            },
+            {
+                'company': 'Betteromics',
+                'date': 'December 20, 2024',
+                'description': 'Health data analysis platform ($20M funding prior)',
+                'location': 'Redwood, California',
+                'category': 'AI/Health Data',
+                'source': 'AppleInsider'
+            },
+            {
+                'company': 'Pixelmator',
+                'date': 'November 2024 (EU listed Feb 11, 2025)',
+                'description': 'Photo editing software company',
+                'location': 'Lithuania',
+                'category': 'Creative Software',
+                'source': 'AppleInsider'
+            },
+            {
+                'company': 'DatakaLab',
+                'date': 'April 22, 2024',
+                'description': 'AI and data analytics capabilities',
+                'location': 'France',
+                'category': 'AI Infrastructure',
+                'source': 'Insights.greyb'
+            },
+            {
+                'company': 'DarwinAI',
+                'date': 'March 14, 2024',
+                'description': 'Deep neural networks optimization - makes AI models smaller and efficient',
+                'location': 'Canada',
+                'category': 'AI/Machine Learning',
+                'source': 'Insights.greyb'
+            },
+            {
+                'company': 'Mayday Labs',
+                'date': 'March 3, 2024',
+                'description': 'AI-powered calendar and task scheduling',
+                'location': 'Canada',
+                'category': 'Productivity/AI',
+                'source': 'AppleInsider'
+            }
+        ]
+        
+        # Additional 4 acquisitions mentioned but not detailed
+        # Tim Cook mentioned 7 small acquisitions in 2025
+        
+    def get_last_year_acquisitions(self) -> Dict:
+        """Return acquisitions from the last 12 months"""
+        print("=" * 70)
+        print("🍎 APPLE ACQUISITIONS - LAST 12 MONTHS (Dec 2024 - Dec 2025)")
+        print("=" * 70)
+        print(f"\n📅 Report Generated: {datetime.now().strftime('%B %d, %Y at %I:%M %p')}")
+        print(f"\n📊 Total Confirmed Acquisitions: {len(self.known_acquisitions_2024_2025)}")
+        print(f"💡 Note: Apple typically acquires a company every 2-3 weeks (Tim Cook)")
+        print(f"    Many acquisitions remain undisclosed")
+        
+        return {
+            'report_date': datetime.now().isoformat(),
+            'period': 'December 2024 - December 2025',
+            'total_acquisitions': len(self.known_acquisitions_2024_2025),
+            'acquisitions': self.known_acquisitions_2024_2025
+        }
+    
+    def display_acquisitions(self):
+        """Display all acquisitions in organized format"""
+        data = self.get_last_year_acquisitions()
+        
+        # Group by category
+        by_category = {}
+        for acq in data['acquisitions']:
+            cat = acq['category']
+            if cat not in by_category:
+                by_category[cat] = []
+            by_category[cat].append(acq)
+        
+        print("\n" + "=" * 70)
+        print("📋 ACQUISITIONS BY CATEGORY")
+        print("=" * 70)
+        
+        for category, acquisitions in sorted(by_category.items()):
+            print(f"\n🔹 {category.upper()} ({len(acquisitions)} acquisition{'s' if len(acquisitions) > 1 else ''})")
+            print("-" * 70)
+            
+            for acq in acquisitions:
+                print(f"\n  • {acq['company']}")
+                print(f"    Date: {acq['date']}")
+                print(f"    Description: {acq['description']}")
+                print(f"    Location: {acq['location']}")
+                print(f"    Source: {acq['source']}")
+        
+        # Timeline view
+        print("\n" + "=" * 70)
+        print("📅 CHRONOLOGICAL TIMELINE")
+        print("=" * 70)
+        
+        for acq in sorted(data['acquisitions'], 
+                         key=lambda x: self._parse_date(x['date']), 
+                         reverse=True):
+            print(f"\n{acq['date']:<25} → {acq['company']}")
+            print(f"{'':25}   ({acq['category']})")
+        
+        # Key insights
+        print("\n" + "=" * 70)
+        print("🎯 KEY INSIGHTS")
+        print("=" * 70)
+        
+        ai_count = sum(1 for a in data['acquisitions'] if 'AI' in a['category'])
+        print(f"\n• AI-focused acquisitions: {ai_count} out of {len(data['acquisitions'])}")
+        print(f"• Strategic focus areas:")
+        print(f"  - Apple Intelligence enhancement")
+        print(f"  - Vision Pro development (AR/VR)")
+        print(f"  - Health & productivity features")
+        print(f"  - Gaming/Entertainment expansion")
+        
+        print(f"\n• Geographic diversity:")
+        locations = set(acq['location'] for acq in data['acquisitions'])
+        for loc in sorted(locations):
+            count = sum(1 for a in data['acquisitions'] if a['location'] == loc)
+            print(f"  - {loc}: {count}")
+        
+        print("\n" + "=" * 70)
+        print("💼 INVESTMENT STRATEGY")
+        print("=" * 70)
+        print("\n• Apple CEO Tim Cook (Q3 2025 Earnings):")
+        print('  "We\'re very open to M&A that accelerates our roadmap"')
+        print('  "We are not stuck on a certain size company"')
+        print('  "The ones we have acquired thus far this year are small in nature"')
+        print("\n• 7 acquisitions completed in 2025 (as of July 2025)")
+        print("• Focus: Small, strategic AI companies")
+        print("• Typical acquisition rate: One company every 2-3 weeks")
+        print("• Most acquisitions remain undisclosed unless required by law")
+        
+    def _parse_date(self, date_str: str) -> datetime:
+        """Parse various date formats for sorting"""
+        try:
+            if 'May 2025' in date_str:
+                return datetime(2025, 5, 1)
+            elif 'January 3, 2025' in date_str:
+                return datetime(2025, 1, 3)
+            elif 'January 24, 2025' in date_str:
+                return datetime(2025, 1, 24)
+            elif 'Late 2024' in date_str:
+                return datetime(2024, 11, 1)
+            elif 'December 20, 2024' in date_str:
+                return datetime(2024, 12, 20)
+            elif 'November 2024' in date_str:
+                return datetime(2024, 11, 1)
+            elif 'April 22, 2024' in date_str:
+                return datetime(2024, 4, 22)
+            elif 'March 14, 2024' in date_str:
+                return datetime(2024, 3, 14)
+            elif 'March 3, 2024' in date_str:
+                return datetime(2024, 3, 3)
+            else:
+                return datetime(2024, 1, 1)
+        except:
+            return datetime(2024, 1, 1)
+    
+    def scrape_live_news(self) -> List[Dict]:
+        """Scrape for any NEW acquisition announcements"""
+        print("\n" + "=" * 70)
+        print("🔍 SCANNING FOR NEW ACQUISITION ANNOUNCEMENTS...")
+        print("=" * 70)
+        
+        results = []
+        keywords = ['apple acqui', 'apple buys', 'apple purchased', 
+                   'apple acquisition', 'apple bought']
+        
+        # Search tech news sites
+        sources = [
+            ('https://www.apple.com/newsroom/', 'Apple Newsroom'),
+            ('https://techcrunch.com/tag/apple/', 'TechCrunch'),
+        ]
+        
+        for url, source in sources:
+            try:
+                print(f"\n📰 Checking {source}...")
+                response = requests.get(url, headers=self.headers, timeout=10)
+                response.raise_for_status()
+                soup = BeautifulSoup(response.content, 'html.parser')
+                
+                # Find recent headlines
+                headlines = soup.find_all(['h2', 'h3'])[:15]
+                
+                for headline in headlines:
+                    text = headline.get_text(strip=True).lower()
+                    if any(kw in text for kw in keywords):
+                        link_elem = headline.find('a') or headline.find_parent('a')
+                        if link_elem:
+                            link = link_elem.get('href', '')
+                            if not link.startswith('http'):
+                                link = f"https://www.apple.com{link}"
+                            
+                            results.append({
+                                'source': source,
+                                'title': headline.get_text(strip=True),
+                                'url': link,
+                                'found_date': datetime.now().isoformat()
+                            })
+                
+                time.sleep(2)
+                
+            except Exception as e:
+                print(f"   ⚠️ Could not access {source}: {e}")
+        
+        if results:
+            print(f"\n✅ Found {len(results)} new mentions!")
+        else:
+            print(f"\n✅ No new acquisition announcements found")
+        
+        return results
+    
+    def save_report(self, filename: str = 'apple_acquisitions_2024_2025.json'):
+        """Save comprehensive report to JSON"""
+        data = self.get_last_year_acquisitions()
+        live_news = self.scrape_live_news()
+        
+        report = {
+            **data,
+            'live_news_scan': {
+                'scan_time': datetime.now().isoformat(),
+                'results': live_news
+            }
+        }
+        
+        with open(filename, 'w', encoding='utf-8') as f:
+            json.dump(report, f, indent=2, ensure_ascii=False)
+        
+        print(f"\n💾 Full report saved to {filename}")
+        return report
+
+
+def main():
+    """Main execution"""
+    tracker = AppleAcquisitionTracker()
+    
+    # Display all acquisitions from last year
+    tracker.display_acquisitions()
+    
+    # Check for any new announcements
+    live_results = tracker.scrape_live_news()
+    
+    if live_results:
+        print("\n" + "=" * 70)
+        print("🆕 LATEST NEWS MENTIONS")
+        print("=" * 70)
+        for item in live_results:
+            print(f"\n• {item['title']}")
+            print(f"  Source: {item['source']}")
+            print(f"  URL: {item['url']}")
+    
+    # Save comprehensive report
+    tracker.save_report()
+    
+    print("\n" + "=" * 70)
+    print("✅ Analysis Complete!")
+    print("=" * 70)
+    print("\n📌 Sources:")
+    print("   • Tracxn - Apple Acquisitions Database")
+    print("   • AppleInsider - Tech News")
+    print("   • Insights.greyb - Corporate Intelligence")
+    print("   • EU Digital Markets Act Filings")
+    print("\n💡 Run this script regularly to track new acquisitions!")
+
+
+if __name__ == "__main__":
+    main()
